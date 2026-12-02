@@ -1,0 +1,1 @@
+# La API utiliza la biblioteca estándar de Python; no requiere paquetes externos.
