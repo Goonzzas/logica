@@ -32,7 +32,7 @@ nav button{border:0;background:transparent;color:#385268;border-radius:9px;paddi
 <button class="active" data-tab="compare">🔎 Comparar</button><button data-tab="efficiency">📈 Eficiencia</button><button data-tab="real">🧬 Datos reales</button><button data-tab="tests">✅ Verificaciones</button>
 </nav>
 <section id="compare" class="panel tab-panel">
-<h2>Compara dos textos o secuencias</h2><p class="muted">Para ADN puedes pegar FASTA con espacios y números de posición; para textos, usa frases cortas.</p>
+<h2>Compara dos textos o secuencias</h2><p class="muted">Pega el contenido o carga archivos .txt / FASTA. Se aceptan entradas de hasta 10.000 caracteres, con un máximo de 1.000.000 de celdas por comparación. En entradas largas se calcula el resultado sin dibujar la matriz completa.</p>
 <form id="compare-form">
 <div class="form-grid">
 <div class="full"><label for="method">Algoritmo</label><select id="method"><option value="nw">Needleman–Wunsch · global</option><option value="sw">Smith–Waterman · local</option><option value="lev">Levenshtein · edición</option><option value="lcs">LCS · subsecuencia</option></select></div>
@@ -102,10 +102,18 @@ $('compare-form').addEventListener('submit', async (event) => {
     let detail='';
     if(d.alignment) detail=`<div class="align"><span>Alineamiento 1</span><code>${esc(d.alignment[0])}</code><span>Alineamiento 2</span><code>${esc(d.alignment[1])}</code></div>`;
     else if(d.summary.subsequence!==undefined) detail=`<p>Subsecuencia común: <strong>${esc(d.summary.subsequence)}</strong></p>`;
-    $('compare-result').innerHTML=`<div class="result-card"><span class="result-label">${esc(d.summary.label)}</span><span class="result-value">${esc(d.summary.value)}</span></div>${detail}<h3>Matriz y traceback</h3><p class="muted">Las celdas verdes muestran el camino de reconstrucción.</p>${matrixHTML(d)}<h3>Explora el cálculo celda por celda</h3><div class="slider-row"><input id="step-range" type="range" min="0" max="${Math.max(0,d.steps.length-1)}" value="0"><output id="step-value">1 / ${d.steps.length}</output></div><div id="step-box" class="step-box"></div>`;
-    const slider=$('step-range');
-    const showStep=()=>{const s=d.steps[Number(slider.value)];$('step-value').value=`${Number(slider.value)+1} / ${d.steps.length}`;$('step-box').innerHTML=`<strong>Celda D[${s.i},${s.j}] = ${s.value}</strong><code>${esc(s.formula)}</code>`;};
-    slider.addEventListener('input',showStep);showStep();
+    let explanation='';
+    if(d.details_available){
+      explanation=`<h3>Matriz y traceback</h3><p class="muted">Las celdas verdes muestran el camino de reconstrucción.</p>${matrixHTML(d)}<h3>Explora el cálculo celda por celda</h3><div class="slider-row"><input id="step-range" type="range" min="0" max="${Math.max(0,d.steps.length-1)}" value="0"><output id="step-value">1 / ${d.steps.length}</output></div><div id="step-box" class="step-box"></div>`;
+    } else {
+      explanation='<div class="note">Resultado calculado con programación dinámica. Se omitió la matriz detallada para mantener ágil la comparación de archivos grandes; el alineamiento o subsecuencia resultante aparece arriba cuando corresponde.</div>';
+    }
+    $('compare-result').innerHTML=`<div class="result-card"><span class="result-label">${esc(d.summary.label)}</span><span class="result-value">${esc(d.summary.value)}</span></div>${detail}${explanation}`;
+    if(d.details_available){
+      const slider=$('step-range');
+      const showStep=()=>{const s=d.steps[Number(slider.value)];$('step-value').value=`${Number(slider.value)+1} / ${d.steps.length}`;$('step-box').innerHTML=`<strong>Celda D[${s.i},${s.j}] = ${s.value}</strong><code>${esc(s.formula)}</code>`;};
+      slider.addEventListener('input',showStep);showStep();
+    }
   } catch(error) { $('compare-message').innerHTML=`<div class="status error">${esc(error.message)}</div>`; }
 });
 $('run-tests').addEventListener('click',async()=>{
