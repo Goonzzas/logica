@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102a43">
+<title>Comparador de secuencias · Programación dinámica</title>
+<style>
+:root{--navy:#102a43;--blue:#176b87;--mint:#b7e4c7;--ink:#183044;--muted:#617386;--line:#d8e2ea;--paper:#f4f8fb;--white:#fff;--warn:#fff6dd;--error:#a52626}
+*{box-sizing:border-box}body{margin:0;background:#f3f6f9;color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:34px max(24px,calc((100vw - 1180px)/2));background:linear-gradient(120deg,var(--navy),var(--blue));color:white}
+header h1{font-size:clamp(1.65rem,4vw,2.5rem);line-height:1.1;margin:0 0 8px}header p{margin:0;opacity:.9}
+main{max-width:1180px;margin:24px auto;padding:0 20px 48px}.subhead{color:var(--muted);margin:8px 0 20px}
+nav{display:flex;gap:8px;flex-wrap:wrap;background:white;border:1px solid var(--line);padding:8px;border-radius:14px;margin:0 0 18px;box-shadow:0 3px 12px #17324d0a}
+nav button{border:0;background:transparent;color:#385268;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer}nav button.active,nav button:hover{background:#e9f3f7;color:#07536c}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px;box-shadow:0 4px 18px #17324d08}.panel h2{margin:0 0 6px;font-size:1.35rem}.muted{color:var(--muted)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.full{grid-column:1/-1}label{display:block;font-weight:650;margin:8px 0 5px}textarea,select,input[type=number]{font:inherit;border:1px solid #bdcbd5;border-radius:9px;padding:10px 12px;width:100%;background:white;color:var(--ink)}textarea{min-height:125px;resize:vertical;font-family:ui-monospace,SFMono-Regular,monospace}
+.score-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.radio-line{display:flex;gap:20px;align-items:center;margin:12px 0}.radio-line label{font-weight:500;margin:0}.radio-line input{margin-right:6px}
+.primary{border:0;color:white;background:linear-gradient(100deg,#14708e,#2589aa);padding:11px 18px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer}.primary:hover{filter:brightness(.95)}.secondary{border:1px solid var(--line);background:white;padding:9px 13px;border-radius:9px;font:inherit;font-weight:650;cursor:pointer}
+.note{background:#eff7fa;border-left:4px solid #2484a2;padding:11px 13px;border-radius:7px;margin:14px 0;color:#26475a}.warning{background:var(--warn);border-left-color:#dfa817}.status{padding:11px 14px;border-radius:9px;margin:14px 0}.status.error{background:#fff0f0;color:var(--error)}.status.ok{background:#eef9f1;color:#245c37}
+.result-card{display:inline-block;min-width:230px;background:#f1f8fb;border:1px solid #d9eaf1;border-radius:12px;padding:13px 16px;margin:14px 0}.result-label{display:block;color:var(--muted);font-size:.88rem}.result-value{font-size:1.55rem;font-weight:750;color:#07536c}.align{display:grid;grid-template-columns:130px 1fr;gap:6px;font:600 1.02rem ui-monospace,monospace;overflow:auto}.align span:first-child{color:var(--muted);font:500 .85rem system-ui;align-self:center}
+.matrix-wrap{overflow:auto;max-height:500px;border:1px solid var(--line);border-radius:10px;margin:12px 0}.matrix{border-collapse:collapse;font:13px ui-monospace,monospace;white-space:nowrap}.matrix th,.matrix td{border:1px solid #dce4ea;text-align:center;padding:6px 8px;min-width:35px}.matrix th{position:sticky;background:#eef3f7;color:#28475d}.matrix thead th{top:0;z-index:2}.matrix tbody th{left:0;z-index:1}.matrix td.path{background:var(--mint);font-weight:750}.step-box{background:#f4f8fb;border:1px solid var(--line);padding:13px;border-radius:10px;margin-top:12px}.step-box code{display:block;margin-top:5px;overflow-wrap:anywhere;color:#194d64}.slider-row{display:grid;grid-template-columns:1fr 74px;gap:14px;align-items:center}.slider-row input{width:100%}.table-wrap{overflow:auto}table.data{width:100%;border-collapse:collapse;margin-top:12px;font-size:.9rem}table.data th,table.data td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}table.data th{background:#edf3f7;color:#24455b;position:sticky;top:0}table.data tbody tr:hover{background:#f7fafc}.hide{display:none!important}.footer{color:#728495;text-align:center;font-size:.85rem;margin-top:24px}
+@media(max-width:700px){header{padding:26px 20px}.form-grid,.score-grid{grid-template-columns:1fr}.full{grid-column:auto}.panel{padding:16px}.align{grid-template-columns:105px 1fr;font-size:.9rem}}
+</style>
+</head>
+<body>
+<header><h1>🧬 Comparador de secuencias</h1><p>Programación dinámica · Mini-proyecto · Opción A</p></header>
+<main>
+<p class="subhead">Needleman–Wunsch · Smith–Waterman · Levenshtein · LCS</p>
+<nav aria-label="Secciones">
+<button class="active" data-tab="compare">🔎 Comparar</button><button data-tab="efficiency">📈 Eficiencia</button><button data-tab="real">🧬 Datos reales</button><button data-tab="tests">✅ Verificaciones</button>
+</nav>
+<section id="compare" class="panel tab-panel">
+<h2>Compara dos textos o secuencias</h2><p class="muted">Para ADN puedes pegar FASTA con espacios y números de posición; para textos, usa frases cortas.</p>
+<form id="compare-form">
+<div class="form-grid">
+<div class="full"><label for="method">Algoritmo</label><select id="method"><option value="nw">Needleman–Wunsch · global</option><option value="sw">Smith–Waterman · local</option><option value="lev">Levenshtein · edición</option><option value="lcs">LCS · subsecuencia</option></select></div>
+<div class="full radio-line"><label><input type="radio" name="kind" value="text" checked> Texto</label><label><input type="radio" name="kind" value="dna"> ADN / FASTA</label></div>
+<div><label for="seq1">Secuencia o texto 1</label><textarea id="seq1">GATTACA</textarea></div>
+<div><label for="seq2">Secuencia o texto 2</label><textarea id="seq2">GCATGCU</textarea></div>
+<div id="scores" class="full score-grid"><div><label for="match">Coincidencia</label><input id="match" type="number" value="1"></div><div><label for="mismatch">Diferencia</label><input id="mismatch" type="number" value="-1"></div><div><label for="gap">Hueco</label><input id="gap" type="number" value="-1"></div></div>
+<div class="full"><button class="primary" type="submit">Comparar secuencias</button></div>
+</div>
+</form>
+<div id="compare-message" aria-live="polite"></div><div id="compare-result"></div>
+</section>
+<section id="efficiency" class="panel tab-panel hide"><h2>Recursión sin memoria frente a DP</h2><p class="muted">Compara llamadas recursivas y celdas de la tabla para varios tamaños. La tabla resuelve cada subproblema una sola vez; la recursión vuelve a explorar subproblemas repetidos.</p><button id="run-efficiency" class="primary">Ejecutar comparación</button><div id="efficiency-message" aria-live="polite"></div><div id="efficiency-result"></div></section>
+<section id="real" class="panel tab-panel hide"><h2>Diez pares reales de genomas públicos</h2><p>Fragmentos de 60 bases en regiones correspondientes de SARS‑CoV‑2 Wuhan‑Hu‑1, GenBank MN908947.3, y coronavirus RaTG13, GenBank MN996532.1. Los pares y coordenadas están incluidos para que la página funcione sin conexión.</p><p><a href="https://www.ncbi.nlm.nih.gov/nuccore/MN908947.3" target="_blank" rel="noopener">Registro NCBI MN908947.3</a> · <a href="https://www.ncbi.nlm.nih.gov/nuccore/MN996532.1" target="_blank" rel="noopener">Registro NCBI MN996532.1</a></p><p class="note">Para cada ventana de Wuhan‑Hu‑1 se eligió la ventana de mayor coincidencia dentro de ±1.000 bases de la coordenada correspondiente en RaTG13. Son fragmentos reales seleccionados, no una muestra aleatoria.</p><button id="run-real" class="primary">Evaluar los 10 pares</button><div id="real-message" aria-live="polite"></div><div id="real-result"></div></section>
+<section id="tests" class="panel tab-panel hide"><h2>Casos del taller y ejemplos nuevos</h2><p class="muted">Incluye A1–A4 y pruebas adicionales para cada algoritmo.</p><button id="run-tests" class="primary">Ejecutar todas las pruebas</button><div id="tests-message" aria-live="polite"></div><div id="tests-result"></div></section>
+<p class="footer">Matrices, recurrencias y reconstrucciones implementadas con código propio.</p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const method = $('method');
+const scores = $('scores');
+method.addEventListener('change', () => scores.classList.toggle('hide', !['nw','sw'].includes(method.value)));
+for (const button of document.querySelectorAll('nav button')) {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === button));
+    document.querySelectorAll('.tab-panel').forEach(x => x.classList.toggle('hide', x.id !== button.dataset.tab));
+  });
+}
+function esc(value) { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+async function post(payload) {
+  const response = await fetch('/api/compare', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'La solicitud falló.');
+  return data;
+}
+function matrixHTML(result) {
+  const a = result.sequence1, b = result.sequence2, path = new Set(result.path.map(p => `${p[0]},${p[1]}`));
+  let out = '<div class="matrix-wrap"><table class="matrix"><thead><tr><th>i / j</th><th>0 · ∅</th>';
+  for (let j=0;j<b.length;j++) out += `<th>${j+1} · ${esc(b[j])}</th>`;
+  out += '</tr></thead><tbody>';
+  for (let i=0;i<result.matrix.length;i++) {
+    out += `<tr><th>${i} · ${i===0?'∅':esc(a[i-1])}</th>`;
+    for (let j=0;j<result.matrix[i].length;j++) out += `<td class="${path.has(`${i},${j}`)?'path':''}">${result.matrix[i][j]}</td>`;
+    out += '</tr>';
+  }
+  return out + '</tbody></table></div>';
+}
+$('compare-form').addEventListener('submit', async (event) => {
+  event.preventDefault(); $('compare-message').innerHTML='<p class="note">Calculando matriz…</p>'; $('compare-result').innerHTML='';
+  const payload = {mode:'compare',method:method.value,sequence1:$('seq1').value,sequence2:$('seq2').value,
+    input_kind:document.querySelector('input[name="kind"]:checked').value,
+    match:Number($('match').value),mismatch:Number($('mismatch').value),gap:Number($('gap').value)};
+  try {
+    const d=await post(payload); $('compare-message').innerHTML='';
+    let detail='';
+    if(d.alignment) detail=`<div class="align"><span>Alineamiento 1</span><code>${esc(d.alignment[0])}</code><span>Alineamiento 2</span><code>${esc(d.alignment[1])}</code></div>`;
+    else if(d.summary.subsequence!==undefined) detail=`<p>Subsecuencia común: <strong>${esc(d.summary.subsequence)}</strong></p>`;
+    $('compare-result').innerHTML=`<div class="result-card"><span class="result-label">${esc(d.summary.label)}</span><span class="result-value">${esc(d.summary.value)}</span></div>${detail}<h3>Matriz y traceback</h3><p class="muted">Las celdas verdes muestran el camino de reconstrucción.</p>${matrixHTML(d)}<h3>Explora el cálculo celda por celda</h3><div class="slider-row"><input id="step-range" type="range" min="0" max="${Math.max(0,d.steps.length-1)}" value="0"><output id="step-value">1 / ${d.steps.length}</output></div><div id="step-box" class="step-box"></div>`;
+    const slider=$('step-range');
+    const showStep=()=>{const s=d.steps[Number(slider.value)];$('step-value').value=`${Number(slider.value)+1} / ${d.steps.length}`;$('step-box').innerHTML=`<strong>Celda D[${s.i},${s.j}] = ${s.value}</strong><code>${esc(s.formula)}</code>`;};
+    slider.addEventListener('input',showStep);showStep();
+  } catch(error) { $('compare-message').innerHTML=`<div class="status error">${esc(error.message)}</div>`; }
+});
+$('run-tests').addEventListener('click',async()=>{
+  $('tests-message').innerHTML='<p class="note">Ejecutando verificaciones…</p>';
+  try{const d=await post({mode:'tests'});$('tests-message').innerHTML='';$('tests-result').innerHTML=`<table class="data"><thead><tr><th>Prueba</th><th>Esperado</th><th>Obtenido</th><th>Estado</th></tr></thead><tbody>${d.checks.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.expected)}</td><td>${esc(c.got)}</td><td>${c.passed?'✅ Pasó':'❌ Falló'}</td></tr>`).join('')}</tbody></table><div class="status ${d.checks.every(c=>c.passed)?'ok':'error'}">${d.checks.every(c=>c.passed)?'Todas las pruebas pasaron.':'Al menos una prueba falló.'}</div>`;}catch(e){$('tests-message').innerHTML=`<div class="status error">${esc(e.message)}</div>`;}
+});
+$('run-real').addEventListener('click',async()=>{
+  $('real-message').innerHTML='<p class="note">Evaluando los 10 pares…</p>';
+  try{const d=await post({mode:'real_pairs'});$('real-message').innerHTML='';$('real-result').innerHTML=`<div class="table-wrap"><table class="data"><thead><tr><th>Par</th><th>Wuhan-Hu-1</th><th>RaTG13</th><th>NW global</th><th>SW local</th><th>Levenshtein</th></tr></thead><tbody>${d.rows.map(r=>`<tr><td>${r.pair}</td><td>${esc(r.wuhan_interval)}</td><td>${esc(r.ratg13_interval)}</td><td>${r.nw_score}</td><td>${r.sw_score}</td><td>${r.levenshtein}</td></tr>`).join('')}</tbody></table></div><div class="status ok">Se evaluaron ${d.rows.length} pares citados.</div>`;}catch(e){$('real-message').innerHTML=`<div class="status error">${esc(e.message)}</div>`;}
+});
+$('run-efficiency').addEventListener('click',async()=>{
+  $('efficiency-message').innerHTML='<p class="note">Midiendo llamadas y tiempos…</p>';
+  try{const d=await post({mode:'benchmark'});$('efficiency-message').innerHTML='';const rows=d.rows;
+    $('efficiency-result').innerHTML=`<div class="table-wrap"><table class="data"><thead><tr><th>N = M</th><th>Llamadas recursivas</th><th>Celdas DP</th><th>Tiempo recursivo (s)</th><th>Tiempo DP (s)</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.length}</td><td>${r.recursive_calls.toLocaleString('es-CO')}</td><td>${r.dp_cells}</td><td>${r.recursive_seconds.toFixed(6)}</td><td>${r.dp_seconds.toFixed(6)}</td></tr>`).join('')}</tbody></table></div><h3>Operaciones contadas · escala logarítmica</h3>${chartSVG(rows)}<div class="note">Las llamadas recursivas crecen con rapidez por los subproblemas repetidos. DP llena (n+1)×(m+1) celdas. Los tiempos cambian según el servidor; los conteos son la comparación más estable.</div>`;
+  }catch(e){$('efficiency-message').innerHTML=`<div class="status error">${esc(e.message)}</div>`;}
+});
+function chartSVG(rows){const w=720,h=280,pad=42,max=Math.max(...rows.map(r=>Math.log10(r.recursive_calls+1)));const x=i=>pad+i*(w-2*pad)/(rows.length-1);const y=v=>h-pad-Math.log10(v+1)/max*(h-2*pad);const points=(key)=>rows.map((r,i)=>`${x(i)},${y(r[key])}`).join(' ');let grid='';for(let i=0;i<5;i++){const yy=pad+i*(h-2*pad)/4;grid+=`<line x1="${pad}" y1="${yy}" x2="${w-pad}" y2="${yy}" stroke="#d9e3ea"/>`;}return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Gráfico de llamadas recursivas frente a celdas de programación dinámica" style="width:100%;max-height:320px;background:#fbfdfe;border:1px solid #e2eaf0;border-radius:10px">${grid}<polyline fill="none" stroke="#d95050" stroke-width="3" points="${points('recursive_calls')}"/><polyline fill="none" stroke="#1685a2" stroke-width="3" points="${points('dp_cells')}"/>${rows.map((r,i)=>`<text x="${x(i)}" y="${h-12}" text-anchor="middle" font-size="12" fill="#536575">${r.length}</text>`).join('')}<text x="${pad}" y="20" font-size="12" fill="#d95050">Recursión · llamadas</text><text x="${w-190}" y="20" font-size="12" fill="#1685a2">DP · celdas</text><text x="${w/2}" y="${h-2}" text-anchor="middle" font-size="12" fill="#536575">Longitud de secuencia</text></svg>`;}
+</script>
+</body>
+</html>
