@@ -6,8 +6,8 @@ from http.server import BaseHTTPRequestHandler
 from algoritmos import DPSequenceComparator
 from datos_reales import REAL_PAIRS
 
-MAX_CHARS = 150
-MAX_CELLS = 5_000
+MAX_CHARS = 10_000
+MAX_CELLS = 1_000_000
 
 
 def normalize(raw, input_kind):
@@ -29,25 +29,26 @@ def compare(payload):
     if not a and not b:
         raise ValueError("Ingresa al menos una secuencia.")
     if max(len(a), len(b)) > MAX_CHARS or (len(a) + 1) * (len(b) + 1) > MAX_CELLS:
-        raise ValueError("Para mostrar la matriz paso a paso, limita cada entrada a 150 caracteres y la matriz a 5.000 celdas.")
+        raise ValueError("El análisis admite hasta 10.000 caracteres por entrada y 1.000.000 de celdas. Prueba con fragmentos más cortos.")
+    details = max(len(a), len(b)) <= 150 and (len(a) + 1) * (len(b) + 1) <= 5_000
     match = int(payload.get("match", 1))
     mismatch = int(payload.get("mismatch", -1))
     gap = int(payload.get("gap", -1))
 
     if method == "nw":
-        result = DPSequenceComparator.needleman_wunsch(a, b, match, mismatch, gap)
+        result = DPSequenceComparator.needleman_wunsch(a, b, match, mismatch, gap, include_details=details)
         summary = {"label": "Puntaje global óptimo", "value": result["score"]}
         alignment = [result["a"], result["b"]]
     elif method == "sw":
-        result = DPSequenceComparator.smith_waterman(a, b, match, mismatch, gap)
+        result = DPSequenceComparator.smith_waterman(a, b, match, mismatch, gap, include_details=details)
         summary = {"label": "Puntaje local óptimo", "value": result["score"]}
         alignment = [result["a"], result["b"]]
     elif method == "lev":
-        result = DPSequenceComparator.levenshtein(a, b)
+        result = DPSequenceComparator.levenshtein(a, b, include_details=details)
         summary = {"label": "Distancia de edición", "value": result["score"]}
         alignment = None
     elif method == "lcs":
-        result = DPSequenceComparator.lcs(a, b)
+        result = DPSequenceComparator.lcs(a, b, include_details=details)
         summary = {"label": "Longitud LCS", "value": result["score"]}
         alignment = None
         summary["subsequence"] = result["subsequence"]
@@ -55,8 +56,10 @@ def compare(payload):
         raise ValueError("Selecciona un algoritmo válido.")
 
     return {"sequence1": a, "sequence2": b, "summary": summary,
-            "alignment": alignment, "matrix": result["matrix"],
-            "path": result.get("path", []), "steps": result.get("steps", [])}
+            "alignment": alignment, "matrix": result["matrix"] if details else None,
+            "path": result.get("path", []) if details else [],
+            "steps": result.get("steps", []) if details else [],
+            "details_available": details}
 
 
 def run_tests():
@@ -143,7 +146,7 @@ class handler(BaseHTTPRequestHandler):
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if length > 100_000:
+            if length > 3_000_000:
                 raise ValueError("La solicitud es demasiado grande.")
             payload = json.loads(self.rfile.read(length) or b"{}")
             result = dispatch(payload)
