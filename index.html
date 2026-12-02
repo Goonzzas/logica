@@ -15,6 +15,7 @@ nav{display:flex;gap:8px;flex-wrap:wrap;background:white;border:1px solid var(--
 nav button{border:0;background:transparent;color:#385268;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer}nav button.active,nav button:hover{background:#e9f3f7;color:#07536c}
 .panel{background:white;border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px;box-shadow:0 4px 18px #17324d08}.panel h2{margin:0 0 6px;font-size:1.35rem}.muted{color:var(--muted)}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.full{grid-column:1/-1}label{display:block;font-weight:650;margin:8px 0 5px}textarea,select,input[type=number]{font:inherit;border:1px solid #bdcbd5;border-radius:9px;padding:10px 12px;width:100%;background:white;color:var(--ink)}textarea{min-height:125px;resize:vertical;font-family:ui-monospace,SFMono-Regular,monospace}
+.file-import{margin-top:8px;padding:10px 12px;background:#f4f8fb;border:1px dashed #bdcbd5;border-radius:9px}.file-import label{margin:0 0 5px;font-size:.9rem}.file-import input{max-width:100%;font:inherit;font-size:.88rem}.file-status{min-height:1.4em;margin:4px 0 0;color:var(--muted);font-size:.85rem}
 .score-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.radio-line{display:flex;gap:20px;align-items:center;margin:12px 0}.radio-line label{font-weight:500;margin:0}.radio-line input{margin-right:6px}
 .primary{border:0;color:white;background:linear-gradient(100deg,#14708e,#2589aa);padding:11px 18px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer}.primary:hover{filter:brightness(.95)}.secondary{border:1px solid var(--line);background:white;padding:9px 13px;border-radius:9px;font:inherit;font-weight:650;cursor:pointer}
 .note{background:#eff7fa;border-left:4px solid #2484a2;padding:11px 13px;border-radius:7px;margin:14px 0;color:#26475a}.warning{background:var(--warn);border-left-color:#dfa817}.status{padding:11px 14px;border-radius:9px;margin:14px 0}.status.error{background:#fff0f0;color:var(--error)}.status.ok{background:#eef9f1;color:#245c37}
@@ -36,8 +37,8 @@ nav button{border:0;background:transparent;color:#385268;border-radius:9px;paddi
 <div class="form-grid">
 <div class="full"><label for="method">Algoritmo</label><select id="method"><option value="nw">Needleman–Wunsch · global</option><option value="sw">Smith–Waterman · local</option><option value="lev">Levenshtein · edición</option><option value="lcs">LCS · subsecuencia</option></select></div>
 <div class="full radio-line"><label><input type="radio" name="kind" value="text" checked> Texto</label><label><input type="radio" name="kind" value="dna"> ADN / FASTA</label></div>
-<div><label for="seq1">Secuencia o texto 1</label><textarea id="seq1">GATTACA</textarea></div>
-<div><label for="seq2">Secuencia o texto 2</label><textarea id="seq2">GCATGCU</textarea></div>
+<div><label for="seq1">Secuencia o texto 1</label><textarea id="seq1">GATTACA</textarea><div class="file-import"><label for="file1">O importa desde un archivo (.txt, .fasta, .fa, .fna)</label><input id="file1" type="file" accept=".txt,.fasta,.fa,.fna,.seq,text/plain"><p id="file1-status" class="file-status" aria-live="polite"></p></div></div>
+<div><label for="seq2">Secuencia o texto 2</label><textarea id="seq2">GCATGCU</textarea><div class="file-import"><label for="file2">O importa desde un archivo (.txt, .fasta, .fa, .fna)</label><input id="file2" type="file" accept=".txt,.fasta,.fa,.fna,.seq,text/plain"><p id="file2-status" class="file-status" aria-live="polite"></p></div></div>
 <div id="scores" class="full score-grid"><div><label for="match">Coincidencia</label><input id="match" type="number" value="1"></div><div><label for="mismatch">Diferencia</label><input id="mismatch" type="number" value="-1"></div><div><label for="gap">Hueco</label><input id="gap" type="number" value="-1"></div></div>
 <div class="full"><button class="primary" type="submit">Comparar secuencias</button></div>
 </div>
@@ -53,6 +54,18 @@ nav button{border:0;background:transparent;color:#385268;border-radius:9px;paddi
 const $ = (id) => document.getElementById(id);
 const method = $('method');
 const scores = $('scores');
+for (const n of [1,2]) {
+  $('file'+n).addEventListener('change', async (event) => {
+    const file=event.target.files[0];
+    if (!file) return;
+    const status=$('file'+n+'-status');
+    if (file.size > 2*1024*1024) { status.textContent='El archivo supera el límite de 2 MB.'; event.target.value=''; return; }
+    try {
+      $('seq'+n).value=await file.text();
+      status.textContent=`Archivo cargado: ${file.name} (${file.size.toLocaleString('es-CO')} bytes).`;
+    } catch (_) { status.textContent='No se pudo leer el archivo. Prueba con un archivo de texto UTF-8.'; }
+  });
+}
 method.addEventListener('change', () => scores.classList.toggle('hide', !['nw','sw'].includes(method.value)));
 for (const button of document.querySelectorAll('nav button')) {
   button.addEventListener('click', () => {
